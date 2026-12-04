@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#527e6d">
+  <title>SVYSTAK Garden Plants — облік розсадника</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="brand-mark">SGP</div>
+      <p class="eyebrow">SVYSTAK GARDEN PLANTS</p>
+      <h1>Вхід до системи</h1>
+      <p class="muted">Увійдіть, щоб працювати зі спільною базою розсадника.</p>
+      <label>Email<input id="auth-email" type="email" autocomplete="username" placeholder="name@example.com"></label>
+      <label>Пароль<input id="auth-password" type="password" autocomplete="current-password" placeholder="Не менше 6 символів"></label>
+      <div class="auth-actions">
+        <button class="btn primary" id="login-btn">Увійти</button>
+        <button class="btn secondary" id="signup-btn">Створити акаунт</button>
+      </div>
+      <p class="tiny muted">Доступ до спільної бази надається користувачам, яких ви зареєструєте в Supabase.</p>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-tree">✳</div>
+        <div><strong>SVYSTAK</strong><span>GARDEN PLANTS</span></div>
+      </div>
+      <div class="side-caption">РОЗСАДНИК</div>
+      <nav>
+        <button class="nav-item active" data-page="dashboard"><span>▦</span> Огляд</button>
+        <button class="nav-item" data-page="inventory"><span>♧</span> Асортимент</button>
+        <button class="nav-item" data-page="sales"><span>↗</span> Продажі</button>
+        <button class="nav-item" data-page="clients"><span>♙</span> Клієнти</button>
+        <button class="nav-item" data-page="movements"><span>⇄</span> Рух залишків</button>
+        <button class="nav-item" data-page="reports"><span>▤</span> Звіти</button>
+        <button class="nav-item" data-page="settings"><span>⚙</span> Налаштування</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection"><i id="connection-dot"></i><span id="connection-label">Локальний режим</span></div>
+        <div class="user-line"><span class="avatar">SG</span><span id="user-label">Локальний облік</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Меню">☰</button>
+        <div><p class="eyebrow" id="today-label">ОБЛІК РОЗСАДНИКА</p><h2 id="page-title">Огляд</h2></div>
+        <div class="top-actions"><span class="currency-pill">₴ UAH</span><button class="btn primary" id="quick-sale">＋ Продаж</button></div>
+      </header>
+
+      <section class="page active" id="page-dashboard">
+        <div class="welcome">
+          <div><p class="eyebrow light">SVYSTAK GARDEN PLANTS</p><h1>Ваш розсадник.<br><em>Під повним контролем.</em></h1><p>Залишки, продажі та рух рослин — в одному робочому просторі.</p></div>
+          <div class="welcome-symbol">✳</div>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><span class="stat-label">Позицій у каталозі</span><strong id="stat-items">0</strong><small>Різновидів і розмірів</small></article>
+          <article class="stat-card"><span class="stat-label">Рослин у наявності</span><strong id="stat-plants">0</strong><small>Сумарний залишок, шт.</small></article>
+          <article class="stat-card"><span class="stat-label">Продажі за місяць</span><strong id="stat-revenue">0 ₴</strong><small>За датою продажу</small></article>
+          <article class="stat-card"><span class="stat-label">Середня ціна продажу</span><strong id="stat-average">0 ₴</strong><small>За одну рослину</small></article>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">ШВИДКИЙ ДОСТУП</p><h3>Робочі розділи</h3></div></div>
+        <div class="shortcut-grid">
+          <button class="shortcut" data-go="inventory"><span>♧</span><b>Асортимент</b><small>Сорти, розміри та залишки</small></button>
+          <button class="shortcut" data-go="sales"><span>↗</span><b>Нова накладна</b><small>Оформити продаж клієнту</small></button>
+          <button class="shortcut" data-go="movements"><span>⇄</span><b>Інвентаризація</b><small>Оновити фактичну наявність</small></button>
+          <button class="shortcut" data-go="reports"><span>▤</span><b>Аналітика</b><small>Суми, кількість і середній чек</small></button>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">ОСТАННІ ОПЕРАЦІЇ</p><h3>Історія руху</h3></div><button class="text-btn" data-go="movements">Усі операції →</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Дата</th><th>Операція</th><th>Рослина / позиція</th><th>Кількість</th><th>Примітка</th></tr></thead><tbody id="recent-movements"></tbody></table></div>
+      </section>
+
+      <section class="page" id="page-inventory">
+        <div class="page-intro"><div><p class="eyebrow">КАТАЛОГ І ЗАЛИШКИ</p><h3>Асортимент рослин</h3><p>Кожна комбінація сорту, локації, контейнера та висоти — окрема облікова позиція.</p></div><button class="btn primary" id="add-item">＋ Додати позицію</button></div>
+        <div class="filters"><input id="inventory-search" placeholder="Пошук за назвою або латинською назвою…"><select id="filter-location"><option value="">Усі локації</option><option value="Поле">Поле</option><option value="Майданчик">Майданчик</option><option value="Теплиця">Теплиця</option></select><select id="filter-group"><option value="">Усі групи</option><option>Хвойні</option><option>Листяні</option></select><button class="btn secondary" id="export-inventory">Експорт CSV</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Рослина</th><th>Група</th><th>Локація</th><th>Контейнер</th><th>Висота</th><th>Кількість</th><th>Ціна, ₴</th><th></th></tr></thead><tbody id="inventory-body"></tbody></table><div class="empty-state hidden" id="inventory-empty">Позицій поки немає. Додайте першу рослину до каталогу.</div></div>
+      </section>
+
+      <section class="page" id="page-sales">
+        <div class="page-intro"><div><p class="eyebrow">РЕАЛІЗАЦІЯ</p><h3>Продажі та накладні</h3><p>Додавайте кілька сортів до однієї накладної. Залишки списуються після підтвердження.</p></div><button class="btn primary" id="new-sale">＋ Нова накладна</button></div>
+        <div class="stats-grid compact"><article class="stat-card"><span class="stat-label">Кількість накладних</span><strong id="sales-count">0</strong></article><article class="stat-card"><span class="stat-label">Продано рослин</span><strong id="sales-units">0</strong></article><article class="stat-card"><span class="stat-label">Загальна виручка</span><strong id="sales-total">0 ₴</strong></article><article class="stat-card"><span class="stat-label">Середня ціна / шт.</span><strong id="sales-unit-average">0 ₴</strong></article></div>
+        <div class="table-wrap"><table><thead><tr><th>№ накладної</th><th>Дата</th><th>Клієнт</th><th>ТТН</th><th>Рослин, шт.</th><th>Сума</th><th></th></tr></thead><tbody id="sales-body"></tbody></table></div>
+      </section>
+
+      <section class="page" id="page-clients">
+        <div class="page-intro"><div><p class="eyebrow">КЛІЄНТСЬКА БАЗА</p><h3>Клієнти</h3><p>Контактні дані та історія покупок.</p></div><button class="btn primary" id="add-client">＋ Додати клієнта</button></div>
+        <div class="table-wrap"><table><thead><tr><th>Клієнт</th><th>Телефон</th><th>Email</th><th>Номер клієнта</th><th>Продажів</th><th></th></tr></thead><tbody id="clients-body"></tbody></table></div>
+      </section>
+
+      <section class="page" id="page-movements">
+        <div class="page-intro"><div><p class="eyebrow">ІНВЕНТАРИЗАЦІЯ ТА ОБЛІК</p><h3>Рух залишків</h3><p>Фіксуйте фактичну наявність, надходження, списання та коригування.</p></div><button class="btn primary" id="add-movement">＋ Нова операція</button></div>
+        <div class="notice"><b>Інвентаризація:</b> оберіть позицію та введіть фактичну кількість. Система автоматично розрахує різницю й збереже її в журналі.</div>
+        <div class="table-wrap"><table><thead><tr><th>Дата</th><th>Тип</th><th>Позиція</th><th>Зміна, шт.</th><th>Залишок після</th><th>Коментар</th></tr></thead><tbody id="movements-body"></tbody></table></div>
+      </section>
+
+      <section class="page" id="page-reports">
+        <div class="page-intro"><div><p class="eyebrow">ПОКАЗНИКИ РОЗСАДНИКА</p><h3>Звіти та аналітика</h3><p>Підсумки продажів і структура наявного асортименту.</p></div><button class="btn secondary" id="export-sales">Експорт продажів CSV</button></div>
+        <div class="stats-grid"><article class="stat-card"><span class="stat-label">Виручка за весь час</span><strong id="report-revenue">0 ₴</strong></article><article class="stat-card"><span class="stat-label">Продано рослин</span><strong id="report-units">0</strong></article><article class="stat-card"><span class="stat-label">Середня вартість рослини</span><strong id="report-average">0 ₴</strong></article><article class="stat-card"><span class="stat-label">Активних клієнтів</span><strong id="report-clients">0</strong></article></div>
+        <div class="report-grid"><article class="panel"><h4>Залишки за локаціями</h4><div id="location-report"></div></article><article class="panel"><h4>Продажі за місяцями</h4><div id="monthly-report"></div></article></div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="page-intro"><div><p class="eyebrow">КОНФІГУРАЦІЯ</p><h3>Налаштування системи</h3><p>Підключення спільної бази даних та керування доступом.</p></div></div>
+        <div class="settings-grid">
+          <article class="panel"><h4>Підключення Supabase</h4><p class="muted">Вставте URL проєкту та публічний anon key із налаштувань Supabase. Секретний service_role key сюди вводити не можна.</p><label>Project URL<input id="supabase-url" placeholder="https://xxxx.supabase.co"></label><label>Anon / publishable key<textarea id="supabase-key" rows="3" placeholder="eyJ… або sb_publishable_…"></textarea></label><div class="button-row"><button class="btn primary" id="connect-supabase">Підключити</button><button class="btn secondary" id="disconnect-supabase">Від'єднати</button></div><p class="tiny muted" id="supabase-status">Зараз використовується локальна база цього браузера.</p></article>
+          <article class="panel"><h4>Дані та резервна копія</h4><p class="muted">Локальний режим зберігає дані в браузері цього пристрою. Для спільної роботи підключіть Supabase.</p><button class="btn secondary full" id="backup-json">Завантажити резервну копію JSON</button><label class="file-label">Відновити з JSON<input type="file" id="restore-json" accept="application/json"></label><div class="divider"></div><h4>Довідник рослин</h4><p class="muted">Початкові приклади: туя західна ‘Smaragd’ та ‘Brabant’. Можна додавати власні сорти.</p><button class="btn secondary full" id="seed-demo">Додати демонстраційні позиції</button></article>
+        </div>
+        <div class="notice warning"><b>Важливо:</b> GitHub Pages — статичний хостинг. Спільна база та авторизація працюють через Supabase. Налаштуйте SQL із папки <code>supabase</code> перед підключенням.</div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="item-dialog" class="modal"><form id="item-form" method="dialog"><div class="modal-head"><div><p class="eyebrow">КАТАЛОГ</p><h3 id="item-dialog-title">Нова позиція</h3></div><button type="button" class="icon-btn" data-close="item-dialog">×</button></div><input type="hidden" id="item-id"><div class="form-grid"><label>Назва українською *<input id="item-name" required placeholder="Туя західна Смарагд"></label><label>Латинська назва<input id="item-latin" placeholder="Thuja occidentalis 'Smaragd'"></label><label>Група<select id="item-group"><option>Хвойні</option><option>Листяні</option></select></label><label>Локація<select id="item-location"><option>Поле</option><option>Майданчик</option><option>Теплиця</option></select></label><label>Тип контейнера / тара<input id="item-pot" placeholder="C3, C5, мультипалета, ґрунт"></label><label>Висота<input id="item-height" placeholder="60–80 см"></label><label>Кількість, шт.<input id="item-qty" type="number" min="0" step="1" value="0" required></label><label>Ціна продажу, ₴<input id="item-price" type="number" min="0" step="0.01" value="0" required></label></div><label>Примітка<textarea id="item-note" rows="2"></textarea></label><div class="modal-actions"><button type="button" class="btn secondary" data-close="item-dialog">Скасувати</button><button class="btn primary" type="submit">Зберегти позицію</button></div></form></dialog>
+
+  <dialog id="sale-dialog" class="modal wide"><form id="sale-form" method="dialog"><div class="modal-head"><div><p class="eyebrow">РЕАЛІЗАЦІЯ</p><h3>Нова накладна продажу</h3></div><button type="button" class="icon-btn" data-close="sale-dialog">×</button></div><div class="form-grid"><label>Клієнт<select id="sale-client"><option value="">Новий / разовий клієнт</option></select></label><label>Номер клієнта<input id="sale-client-number" placeholder="Напр. 00025"></label><label>Прізвище та ім'я<input id="sale-customer" placeholder="ПІБ клієнта"></label><label>Телефон<input id="sale-phone" placeholder="+380…"></label><label>ТТН / номер відправлення<input id="sale-ttn" placeholder="Номер ТТН"></label><label>Дата<input id="sale-date" type="date" required></label></div><div class="line-items-head"><h4>Позиції накладної</h4><button type="button" class="btn secondary small" id="add-sale-line">＋ Додати рослину</button></div><div id="sale-lines"></div><div class="sale-summary"><span>Кількість рослин: <b id="sale-qty-total">0</b></span><span>До сплати: <strong id="sale-grand-total">0 ₴</strong></span></div><label>Коментар<textarea id="sale-note" rows="2"></textarea></label><div class="modal-actions"><button type="button" class="btn secondary" data-close="sale-dialog">Скасувати</button><button class="btn primary" type="submit">Підтвердити продаж і списати залишки</button></div></form></dialog>
+
+  <dialog id="client-dialog" class="modal"><form id="client-form" method="dialog"><div class="modal-head"><h3>Картка клієнта</h3><button type="button" class="icon-btn" data-close="client-dialog">×</button></div><div class="form-grid"><label>Номер клієнта<input id="client-number"></label><label>ПІБ / назва<input id="client-name" required></label><label>Телефон<input id="client-phone"></label><label>Email<input id="client-email" type="email"></label></div><label>Примітка<textarea id="client-note"></textarea></label><div class="modal-actions"><button type="button" class="btn secondary" data-close="client-dialog">Скасувати</button><button class="btn primary" type="submit">Зберегти</button></div></form></dialog>
+
+  <dialog id="movement-dialog" class="modal"><form id="movement-form" method="dialog"><div class="modal-head"><h3>Операція із залишками</h3><button type="button" class="icon-btn" data-close="movement-dialog">×</button></div><label>Позиція<select id="movement-item" required></select></label><label>Тип операції<select id="movement-type"><option value="inventory">Інвентаризація — фактична кількість</option><option value="in">Надходження (+)</option><option value="out">Списання (−)</option><option value="adjust">Коригування (+ / −)</option></select></label><label id="movement-qty-label">Фактична кількість, шт.<input id="movement-qty" type="number" min="0" step="1" required></label><label>Коментар<input id="movement-note" placeholder="Наприклад, інвентаризація сектору А"></label><div class="modal-actions"><button type="button" class="btn secondary" data-close="movement-dialog">Скасувати</button><button class="btn primary" type="submit">Зберегти операцію</button></div></form></dialog>
+
+  <dialog id="detail-dialog" class="modal wide"><div class="modal-head"><h3>Накладна продажу</h3><button type="button" class="icon-btn" data-close="detail-dialog">×</button></div><div id="sale-detail"></div><div class="modal-actions"><button class="btn secondary" id="print-sale">Друкувати список</button><button class="btn primary" data-close="detail-dialog">Готово</button></div></dialog>
+  <script src="app.js"></script>
+</body>
+</html>
